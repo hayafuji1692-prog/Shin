@@ -1,6 +1,7 @@
 import { simpleParser } from "mailparser";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "../lib/supabase/admin";
+import { buildNameAliases, type NamedRow } from "./aliases";
 import type { CategoryRule } from "../lib/types";
 import { categorize, normalizeMerchant } from "./categorize";
 import { getAccessToken, getAttachmentRaw, getMessage, listMessageIds } from "./gmail-client";
@@ -27,7 +28,8 @@ async function insertTransaction(
   issuer: string,
   parsed: ParsedTransaction,
   categoryRules: CategoryRule[],
-  uncategorizedId: string | null
+  uncategorizedId: string | null,
+  nameAliases: Map<string, string>
 ): Promise<"inserted" | "skipped"> {
   const merchantNormalized = normalizeMerchant(parsed.merchantRaw);
 
@@ -101,7 +103,8 @@ async function insertTransaction(
   const { error: insertError } = await supabase.from("transactions").insert({
     gmail_message_id: gmailMessageId,
     transaction_date: parsed.transactionDate,
-    merchant_raw: parsed.merchantRaw,
+    // 以前に表示名を変えた店は、その名前で登録する
+    merchant_raw: nameAliases.get(merchantNormalized) ?? parsed.merchantRaw,
     merchant_normalized: merchantNormalized,
     amount: parsed.amount,
     currency: parsed.currency,
@@ -129,7 +132,8 @@ async function processEmail(
   parser: EmailParser,
   bodyText: string,
   categoryRules: CategoryRule[],
-  uncategorizedId: string | null
+  uncategorizedId: string | null,
+  nameAliases: Map<string, string>
 ): Promise<{ inserted: number; skipped: number }> {
   const parsedTransactions = parser.parseAll(bodyText);
   if (parsedTransactions.length === 0) {
@@ -141,7 +145,7 @@ async function processEmail(
   let skipped = 0;
   for (const [i, parsed] of parsedTransactions.entries()) {
     const dedupKey = i === 0 ? baseDedupKey : `${baseDedupKey}:${i}`;
-    const result = await insertTransaction(supabase, dedupKey, parser.issuer, parsed, categoryRules, uncategorizedId);
+    const result = await insertTransaction(supabase, dedupKey, parser.issuer, parsed, categoryRules, uncategorizedId, nameAliases);
     result === "inserted" ? inserted++ : skipped++;
   }
   return { inserted, skipped };
@@ -181,6 +185,22 @@ async function main() {
   if (uncategorizedError) throw uncategorizedError;
   const uncategorizedId: string | null = uncategorized?.id ?? null;
 
+  // 名前変更の引き継ぎ用に、既存の取引の表示名と元の店名を新しい順に全件読む
+  const namedRows: NamedRow[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase
+      .from("transactions")
+      .select("merchant_raw, merchant_normalized")
+      .not("source_issuer", "in", "(manual,recurring)")
+      .order("transaction_date", { ascending: false })
+      .order("id")
+      .range(from, from + 999);
+    if (error) throw error;
+    namedRows.push(...(data ?? []));
+    if ((data ?? []).length < 1000) break;
+  }
+  const nameAliases = buildNameAliases(namedRows);
+
   console.log("[4/4] メールを解析してSupabaseへ登録中...");
   let inserted = 0;
   let skipped = 0;
@@ -198,7 +218,8 @@ async function main() {
         directParser,
         message.bodyText,
         categoryRules,
-        uncategorizedId
+        uncategorizedId,
+        nameAliases
       );
       inserted += result.inserted;
       skipped += result.skipped;
@@ -228,7 +249,8 @@ async function main() {
         embeddedParser,
         bodyText,
         categoryRules,
-        uncategorizedId
+        uncategorizedId,
+        nameAliases
       );
       inserted += result.inserted;
       skipped += result.skipped;
