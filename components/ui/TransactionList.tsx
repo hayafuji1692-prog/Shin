@@ -248,7 +248,7 @@ export function TransactionList({
       ) : (
       <ul className="transaction-list">
         {rows.map((tx) => (
-          <li key={tx.id} className="transaction-item">
+          <li key={tx.id} className="transaction-item" style={tx.is_cancelled ? { opacity: 0.55 } : undefined}>
             <div>
               {editingNameId === tx.id ? (
                 <div className="filter-row" style={{ marginBottom: 4 }}>
@@ -270,9 +270,14 @@ export function TransactionList({
                   </button>
                 </div>
               ) : (
-                <div className="transaction-merchant">
+                <div className="transaction-merchant" style={tx.is_cancelled ? { textDecoration: "line-through" } : undefined}>
                   {tx.merchant_raw}
-                  {unlocked && (
+                  {tx.is_cancelled && (
+                    <span className="category-tag" style={{ marginLeft: 8, textDecoration: "none", display: "inline-block" }}>
+                      取消済み
+                    </span>
+                  )}
+                  {unlocked && !tx.is_cancelled && (
                     <button
                       className="btn-text"
                       aria-label="名前を編集"
@@ -295,7 +300,7 @@ export function TransactionList({
                   minute: "2-digit",
                 })}
               </div>
-              {unlocked ? (
+              {unlocked && !tx.is_cancelled ? (
                 <select
                   className="category-select"
                   value={tx.category_id ?? ""}
@@ -313,7 +318,7 @@ export function TransactionList({
                 )
               )}
             </div>
-            <span className="transaction-amount">{formatMoney(tx.amount, tx.currency)}</span>
+            <span className="transaction-amount" style={tx.is_cancelled ? { textDecoration: "line-through" } : undefined}>{formatMoney(tx.amount, tx.currency)}</span>
           </li>
         ))}
       </ul>

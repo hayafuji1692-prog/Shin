@@ -25,14 +25,15 @@ export default async function TransactionsPage({
   // グラフはカテゴリで絞り込まず、その月の全カテゴリの内訳を常に表示する
   const [categories, transactions, monthlyTotals] = await Promise.all([
     getCategories(),
-    getTransactions({ month: selectedMonth, categoryId: selectedCategory || undefined }),
+    getTransactions({ month: selectedMonth, categoryId: selectedCategory || undefined, includeCancelled: true }),
     getMonthlyCategoryTotals(selectedMonth),
   ]);
 
   // 円の合計には円の取引だけを入れ、外貨は換算せず通貨ごとに別に合計する
-  const total = transactions.filter((tx) => tx.currency === "JPY").reduce((sum, tx) => sum + Number(tx.amount), 0);
+  const activeTransactions = transactions.filter((tx) => !tx.is_cancelled);
+  const total = activeTransactions.filter((tx) => tx.currency === "JPY").reduce((sum, tx) => sum + Number(tx.amount), 0);
   const foreignTotals = new Map<string, number>();
-  for (const tx of transactions) {
+  for (const tx of activeTransactions) {
     if (tx.currency !== "JPY") foreignTotals.set(tx.currency, (foreignTotals.get(tx.currency) ?? 0) + Number(tx.amount));
   }
   const pieData = buildCategorySlices(monthlyTotals, categories);

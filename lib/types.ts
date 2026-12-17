@@ -28,6 +28,7 @@ export type Transaction = {
   currency: string;
   category_id: string | null;
   source_issuer: string;
+  is_cancelled?: boolean;
   created_at: string;
 };
 

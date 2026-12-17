@@ -59,10 +59,15 @@ export type TransactionFilter = {
   month?: string; // YYYY-MM-01
   categoryId?: string;
   limit?: number;
+  includeCancelled?: boolean; // 取消済みも含める（一覧表示用）
 };
 
-function applyTransactionFilters(query: any, filter: Pick<TransactionFilter, "month" | "categoryId">) {
-  let q = query.eq("is_cancelled", false);
+function applyTransactionFilters(
+  query: any,
+  filter: Pick<TransactionFilter, "month" | "categoryId" | "includeCancelled">
+) {
+  // 取消済みを含める場合も、取消メールの処理済み記録（分類なしの取消行）は重複になるので除く
+  let q = filter.includeCancelled ? query.or("is_cancelled.eq.false,category_id.not.is.null") : query.eq("is_cancelled", false);
 
   if (filter.month) {
     const [year, month] = filter.month.split("-").map(Number) as [number, number];
@@ -84,7 +89,7 @@ export async function getTransactions(filter: TransactionFilter): Promise<Transa
     supabase
       .from("transactions")
       .select(
-        "id, gmail_message_id, card_id, transaction_date, merchant_raw, merchant_normalized, amount, currency, category_id, source_issuer, created_at"
+        "id, gmail_message_id, card_id, transaction_date, merchant_raw, merchant_normalized, amount, currency, category_id, source_issuer, is_cancelled, created_at"
       )
       .order("transaction_date", { ascending: false }),
     filter
