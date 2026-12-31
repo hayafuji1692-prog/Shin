@@ -1,4 +1,5 @@
 import { CategoryPieChart } from "@/components/charts/CategoryPieChart";
+import { CategoryTotalList } from "@/components/ui/CategoryTotalList";
 import { TransactionFilters } from "@/components/ui/TransactionFilters";
 import { TransactionList } from "@/components/ui/TransactionList";
 import { currentMonthJst, formatMoney, formatMonthLabel, formatYen, monthsBeforeJst } from "@/lib/date";
@@ -56,6 +57,7 @@ export default async function TransactionsPage({
       <div className="card">
         <h2 className="section-title">{formatMonthLabel(selectedMonth)}のカテゴリ別内訳</h2>
         <CategoryPieChart data={pieData} month={selectedMonth} />
+        <CategoryTotalList slices={pieData} month={selectedMonth} />
       </div>
 
       <div className="card">

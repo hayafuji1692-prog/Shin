@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CategoryPieChart } from "@/components/charts/CategoryPieChart";
 import { MonthlyTrendChart } from "@/components/charts/MonthlyTrendChart";
+import { CategoryTotalList } from "@/components/ui/CategoryTotalList";
 import { currentMonthJst, formatMoney, formatMonthLabel, formatYen } from "@/lib/date";
 import { buildCategorySlices } from "@/lib/pie";
 import {
@@ -54,28 +55,7 @@ export default async function DashboardPage() {
       <div className="card">
         <h2 className="section-title">カテゴリ別内訳</h2>
         <CategoryPieChart data={pieData} month={currentMonth} />
-        {pieData.length > 0 && (
-          <ul className="transaction-list">
-            {pieData.map((slice) =>
-              slice.id ? (
-                <li key={slice.name} className="transaction-item">
-                  <Link
-                    href={`/transactions?month=${currentMonth}&category=${slice.id}`}
-                    className="category-link"
-                  >
-                    <span className="transaction-merchant">{slice.name}</span>
-                    <span className="transaction-amount">{formatYen(slice.value)}</span>
-                  </Link>
-                </li>
-              ) : (
-                <li key={slice.name} className="transaction-item">
-                  <span className="transaction-merchant">{slice.name}</span>
-                  <span className="transaction-amount">{formatYen(slice.value)}</span>
-                </li>
-              )
-            )}
-          </ul>
-        )}
+        <CategoryTotalList slices={pieData} month={currentMonth} />
       </div>
 
       <div className="card">
