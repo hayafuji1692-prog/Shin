@@ -1,10 +1,11 @@
 import { CategoryPieChart } from "@/components/charts/CategoryPieChart";
+import { MonthlyTrendChart } from "@/components/charts/MonthlyTrendChart";
 import { CategoryTotalList } from "@/components/ui/CategoryTotalList";
 import { TransactionFilters } from "@/components/ui/TransactionFilters";
 import { TransactionList } from "@/components/ui/TransactionList";
 import { currentMonthJst, formatMoney, formatMonthLabel, formatYen, monthsBeforeJst } from "@/lib/date";
 import { buildCategorySlices } from "@/lib/pie";
-import { getCategories, getMonthlyCategoryTotals, getTransactions } from "@/lib/queries";
+import { getCategories, getMonthlyCategoryTotals, getMonthlyTrend, getTransactions } from "@/lib/queries";
 
 export const revalidate = 0;
 
@@ -24,10 +25,11 @@ export default async function TransactionsPage({
   const selectedCategory = params.category ?? "";
 
   // グラフはカテゴリで絞り込まず、その月の全カテゴリの内訳を常に表示する
-  const [categories, transactions, monthlyTotals] = await Promise.all([
+  const [categories, transactions, monthlyTotals, trend] = await Promise.all([
     getCategories(),
     getTransactions({ month: selectedMonth, categoryId: selectedCategory || undefined, includeCancelled: true }),
     getMonthlyCategoryTotals(selectedMonth),
+    getMonthlyTrend(current, 6),
   ]);
 
   // 円の合計には円の取引だけを入れ、外貨は換算せず通貨ごとに別に合計する
@@ -58,6 +60,11 @@ export default async function TransactionsPage({
         <h2 className="section-title">{formatMonthLabel(selectedMonth)}のカテゴリ別内訳</h2>
         <CategoryPieChart data={pieData} month={selectedMonth} />
         <CategoryTotalList slices={pieData} month={selectedMonth} />
+      </div>
+
+      <div className="card">
+        <h2 className="section-title">月次推移（直近6ヶ月）</h2>
+        <MonthlyTrendChart data={trend} />
       </div>
 
       <div className="card">

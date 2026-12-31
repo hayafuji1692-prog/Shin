@@ -33,12 +33,6 @@ export default async function DashboardPage() {
 
   const pieData = buildCategorySlices(monthlyTotals, categories);
 
-  const trendData = trend.map((point) => ({
-    month: point.month,
-    label: formatMonthLabel(point.month).replace(/^\d+年/, ""),
-    total: point.total,
-  }));
-
   return (
     <>
       <div className="summary-grid">
@@ -60,7 +54,7 @@ export default async function DashboardPage() {
 
       <div className="card">
         <h2 className="section-title">月次推移（直近6ヶ月）</h2>
-        <MonthlyTrendChart data={trendData} />
+        <MonthlyTrendChart data={trend} />
       </div>
 
       <div className="card">

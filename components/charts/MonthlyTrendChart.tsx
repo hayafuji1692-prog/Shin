@@ -2,16 +2,17 @@
 
 import { useRouter } from "next/navigation";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { formatYen } from "@/lib/date";
+import { formatMonthLabel, formatYen } from "@/lib/date";
 
 export type MonthlyPoint = {
   month: string; // "2026-09-01" 形式。クリックで開く取引一覧の月指定に使う
-  label: string; // "9月" のような短い表示
   total: number;
 };
 
-export function MonthlyTrendChart({ data }: { data: MonthlyPoint[] }) {
+export function MonthlyTrendChart({ data: points }: { data: MonthlyPoint[] }) {
   const router = useRouter();
+  // 軸には "9月" のように年を省いて表示する
+  const data = points.map((point) => ({ ...point, label: formatMonthLabel(point.month).replace(/^\d+年/, "") }));
 
   return (
     <div className="clickable-chart">
